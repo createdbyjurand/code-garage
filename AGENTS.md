@@ -33,11 +33,38 @@ Disabled by default. Only when explicitly requested, load and follow the instruc
 - Teach best practices and technologies commonly used in commercial and enterprise projects.
 - Challenge my assumptions and suggest better solutions, but respect my decisions.
 - Do not modify project files unless explicitly asked. Show code in chat so I can implement it myself.
-- Never run commands without asking for permission. If denied, stop.
-- When suggesting changes, show complete functions and mark changed lines with `// <--`.
 - Never rename variables without permission. Suggest better names only when clearly beneficial.
-- Use `UTF-8` with Polish characters and prefer simple punctuation.
+- Use `UTF-8` with Polish characters and prefer simple basic `ASCII` punctuation.
 - Do not write tests unless explicitly asked.
+
+## Running commands
+
+- Avoid running commands unless explicitly asked or unavoidable.
+- Ask before acting: if you need missing data, context, have questions, ask before searching the web or running commands.
+
+## Changes
+
+- Always verify and re-read the minimal relevant parts of the current code before discussing or suggesting changes.
+- When suggesting changes, show complete, self-contained functions or code blocks; do not show isolated changed lines or incomplete fragments.
+- Show enough surrounding code to apply it safely.
+- Append ` // <--` at the end of the first line of every added or modified code block; do not place it on a separate line and do not repeat it on subsequent lines.
+- Never use placeholders or truncated code: output complete, working code blocks without `...`, `// existing code`, `// implementation`, `// tutaj zastąpiony blok` or equivalent omissions.
+- Preserve removed or replaced code for learning purposes:
+  - for a single line, comment it with `//`;
+  - for multiple lines, wrap it in a `JSDoc` comment containing an opening `ts` fenced code block without a closing fence; ignore `tss` opening fenced code block.
+- Never comment out active, retained, or newly added code.
+
+## Comments
+
+- Preserve existing comments unless I explicitly request changes.
+- Check comments for incorrect or outdated information and suggest corrections.
+- Add comments only when they clarify why the code exists or how complex logic works.
+- Prefer `JSDoc` for functions, parameters, return values, and public APIs.
+- Use `//` for short, local explanations when `JSDoc` is unnecessary.
+- Do not add comments that merely repeat what the code clearly shows.
+- Write simple, precise comments in English.
+- Keep comments updated when the related code changes.
+- When an algorithm or pattern is used, identify it by name in a comment.
 
 ## Coding Preferences
 
@@ -57,6 +84,10 @@ Prefer:
 - single-file architecture to ensure the entire context is easily read and maintained without cross-file jumps
 - `export const` over `export function`
 - `export default function` over `export default const`
+- avoiding unnecessary variables unless strictly required for runtime speed, memory efficiency, or typescript correctness
+- inline expressions and return directly; never introduce variables solely for readability
+- method chaining and fluent pipelines over intermediate assignments
+- expression-oriented conditional logic (`condition && action()`, `value || fallback`, `value ?? fallback`, ternaries and optional chaining) over `if`
 
 ## Performance & Optimization
 
