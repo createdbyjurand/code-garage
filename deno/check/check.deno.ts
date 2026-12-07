@@ -207,7 +207,6 @@ do {
 
   for (const [requestIndex, urlFileName] of urlFileNames.entries()) {
     if (watch) request = requestIndex + 1;
-    clearWatchStatus();
 
     const urlFile = readUrlFile(urlFileName);
 
@@ -302,8 +301,6 @@ do {
           const currentQ = new URL(u).searchParams.get('q');
           if (!currentQ) continue;
 
-          clearWatchStatus();
-
           console.log('[ PIRATEBAY ]', currentQ, cat ? '( ' + bayCategories[+cat] + ' )' : '');
 
           if (q.split(/\s+/).length > 8) {
@@ -316,8 +313,7 @@ do {
           }
 
           if (watch)
-            for (const [file, content] of found)
-              if (readUrlFile(file) !== content) foundDelete(file);
+            for (const [file, content] of found) readUrlFile(file) !== content && foundDelete(file);
 
           /**
            * ```tss
@@ -424,8 +420,6 @@ do {
             fileFound ||= items.length > 0;
             if (watch && fileFound) found.set(urlFileName, urlFile);
 
-            clearWatchStatus();
-
             /**
              * ```tss
              * const data = items
@@ -487,10 +481,7 @@ do {
         } catch (err) {
           console.error(ansiColor.red + '[ PIRATEBAY TRY CATCH ERROR ]', err, ansiColor.reset);
         } finally {
-          if (watch) {
-            clearWatchStatus();
-            await waitBetweenRequests();
-          }
+          if (watch) await waitBetweenRequests();
         }
       if (completed === urls.length && !fileFound) foundDelete(urlFileName);
     } else {
@@ -499,8 +490,5 @@ do {
     }
   }
 
-  if (watch) {
-    clearWatchStatus();
-    await waitBetweenCycles();
-  }
+  if (watch) await waitBetweenCycles();
 } while (watch);
