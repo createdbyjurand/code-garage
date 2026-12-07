@@ -270,27 +270,29 @@ do {
       }
 
       const urls = ['https://apibay.org/q.php?' + params.toString().replaceAll('+', '%20')];
+
       if (cat && (+cat === 0 || +cat === 207) && !/s\d{2}[^a-z0-9]?e(?!00)\d{2}/i.test(q)) {
-        if (q.includes(previousYear)) {
-          urls.push(urls[0].replace(previousYear, thisYear));
-          urls.sort();
-        } else if (q.includes(thisYear)) {
+        if (q.includes(previousYear)) urls.push(urls[0].replace(previousYear, thisYear));
+        else if (q.includes(thisYear)) {
           urls.push(urls[0].replace(thisYear, previousYear));
           urls.push(urls[0].replace(thisYear, nextYear));
-          urls.sort();
-        } else if (q.includes(nextYear)) {
-          urls.push(urls[0].replace(nextYear, thisYear));
-          urls.sort();
-        }
+        } else if (q.includes(nextYear)) urls.push(urls[0].replace(nextYear, thisYear));
       }
 
       const isEpisodeZero = q.match(/[^a-zA-Z1-9]s\d+e(\d+)[^a-zA-Z0-9]/i)?.[1]?.trim() === '00';
 
-      if (isEpisodeZero) {
-        const starURL = urls[0].replace(/([^a-zA-Z1-9]s\d+)e00([^a-zA-Z0-9])/i, '$1*$2');
-        // console.log('Adding URL:', starURL);
-        urls.push(starURL);
-        urls.sort();
+      if (isEpisodeZero)
+        urls.push(urls[0].replace(/([^a-zA-Z1-9]s\d+)e00([^a-zA-Z0-9])/i, '$1*$2'));
+
+      urls.sort();
+
+      if (q.split(/\s+/).length > 8) {
+        console.warn(
+          ansiColor.yellow +
+            // '[ PIRATEBAY ]' +
+            '              └─ Warning: search query too long (apibay returns no results for q with more than 8 params)',
+          ansiColor.reset,
+        );
       }
 
       let fileFound = false;
@@ -303,38 +305,14 @@ do {
 
           console.log('[ PIRATEBAY ]', currentQ, cat ? '( ' + bayCategories[+cat] + ' )' : '');
 
-          if (q.split(/\s+/).length > 8) {
-            console.warn(
-              ansiColor.yellow +
-                // '[ PIRATEBAY ]' +
-                '              └─ Warning: search query too long (apibay returns no results for q with more than 8 params)',
-              ansiColor.reset,
-            );
-          }
+          if (watch) {
+            for (const [file, content] of found)
+              file !== urlFileName && readUrlFile(file) !== content && found.delete(file);
 
-          if (watch)
-            for (const [file, content] of found) readUrlFile(file) !== content && foundDelete(file);
-
-          /**
-           * ```tss
-           * try {
-           *   const latestUrlFile = Deno.readTextFileSync(getFilePath(urlFileName));
-           *   if (latestUrlFile !== urlFile) {
-           *     found.delete(urlFileName);
-           *     continue;
-           *   }
-           * } catch (err) {
-           *   if (err instanceof Deno.errors.NotFound) {
-           *     found.delete(urlFileName);
-           *     continue;
-           *   }
-           *   throw err;
-           * }
-           */
-
-          if (watch && readUrlFile(urlFileName) !== urlFile) {
-            foundDelete(urlFileName);
-            break;
+            if (readUrlFile(urlFileName) !== urlFile) {
+              found.delete(urlFileName);
+              break;
+            }
           }
 
           const res = await fetchWithTimeout(u);
