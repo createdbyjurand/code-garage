@@ -298,7 +298,7 @@ do {
       let fileFound = false;
       let completed = 0;
 
-      for (const u of urls)
+      for (const [uIndex, u] of urls.entries())
         try {
           const currentQ = new URL(u).searchParams.get('q');
           if (!currentQ) continue;
@@ -459,7 +459,8 @@ do {
         } catch (err) {
           console.error(ansiColor.red + '[ PIRATEBAY TRY CATCH ERROR ]', err, ansiColor.reset);
         } finally {
-          if (watch) await waitBetweenRequests();
+          if (watch && (requestIndex !== urlFileNames.length - 1 || uIndex !== urls.length - 1))
+            await waitBetweenRequests();
         }
       if (completed === urls.length && !fileFound) foundDelete(urlFileName);
     } else {
