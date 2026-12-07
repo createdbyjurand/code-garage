@@ -190,46 +190,38 @@ const readUrlFileNames = (): string[] => {
 
 /** `Map<fileName, file>` */
 const found = new Map<string, string>();
+const foundDelete = (name: string): void => void (watch && found.delete(name));
 let cycle = 0;
 let request = 0;
 
 do {
-  urlFileNames = shuffle(readUrlFileNames());
-  const files = new Set(urlFileNames);
-  for (const file of found.keys()) if (!files.has(file)) found.delete(file);
-  cycle++;
-  request = 0;
-  for (const [requestIndex, urlFileName] of urlFileNames.entries()) {
-    request = requestIndex + 1;
-    clearWatchStatus();
+  urlFileNames = watch ? shuffle(readUrlFileNames()) : readUrlFileNames();
 
-    /**
-     * ```tss
-     * let urlFile: string;
-     * try {
-     *   urlFile = Deno.readTextFileSync(getFilePath(urlFileName));
-     * } catch (err) {
-     *   if (err instanceof Deno.errors.NotFound) {
-     *     found.delete(urlFileName);
-     *     continue;
-     *   }
-     *   throw err;
-     * }
-     */
+  if (watch) {
+    const files = new Set(urlFileNames);
+    for (const file of found.keys()) if (!files.has(file)) foundDelete(file);
+
+    cycle++;
+    request = 0;
+  }
+
+  for (const [requestIndex, urlFileName] of urlFileNames.entries()) {
+    if (watch) request = requestIndex + 1;
+    clearWatchStatus();
 
     const urlFile = readUrlFile(urlFileName);
 
     if (urlFile === undefined) {
-      found.delete(urlFileName);
+      foundDelete(urlFileName);
       continue;
     }
 
-    if (found.has(urlFileName) && found.get(urlFileName) !== urlFile) found.delete(urlFileName);
+    if (watch && found.get(urlFileName) !== urlFile) foundDelete(urlFileName);
 
     const url = urlFile.match(/^URL=(.+)$/m)?.[1]?.trim();
 
     if (!url) {
-      found.delete(urlFileName);
+      foundDelete(urlFileName);
       console.error(ansiColor.red + '[ URL NOT FOUND ]', urlFileName, ansiColor.reset);
       continue;
     }
@@ -242,7 +234,7 @@ do {
       try {
         params = new URL(url).searchParams;
       } catch (err) {
-        found.delete(urlFileName);
+        foundDelete(urlFileName);
         console.error(ansiColor.red + '[ INVALID URL ]', urlFileName, err, ansiColor.reset);
         continue;
       }
@@ -251,11 +243,11 @@ do {
       const q = params.get('q');
 
       if (!q) {
-        found.delete(urlFileName);
+        foundDelete(urlFileName);
         continue;
       }
 
-      const isSeries = isSeriesRegExp.test(q ?? '');
+      const isSeries = isSeriesRegExp.test(q);
 
       if (!isSeries) {
         const fileWords = urlFileName
@@ -323,6 +315,10 @@ do {
             );
           }
 
+          if (watch)
+            for (const [file, content] of found)
+              if (readUrlFile(file) !== content) foundDelete(file);
+
           /**
            * ```tss
            * try {
@@ -340,8 +336,8 @@ do {
            * }
            */
 
-          if (readUrlFile(urlFileName) !== urlFile) {
-            found.delete(urlFileName);
+          if (watch && readUrlFile(urlFileName) !== urlFile) {
+            foundDelete(urlFileName);
             break;
           }
 
@@ -364,8 +360,8 @@ do {
              * }
              */
 
-            if (readUrlFile(urlFileName) !== urlFile) {
-              found.delete(urlFileName);
+            if (watch && readUrlFile(urlFileName) !== urlFile) {
+              foundDelete(urlFileName);
               break;
             }
 
@@ -397,8 +393,8 @@ do {
            * }
            */
 
-          if (readUrlFile(urlFileName) !== urlFile) {
-            found.delete(urlFileName);
+          if (watch && readUrlFile(urlFileName) !== urlFile) {
+            foundDelete(urlFileName);
             break;
           }
 
@@ -426,7 +422,7 @@ do {
               .sort((a: PirateBayItem, b: PirateBayItem) => Number(b.added) - Number(a.added));
 
             fileFound ||= items.length > 0;
-            if (fileFound) found.set(urlFileName, urlFile);
+            if (watch && fileFound) found.set(urlFileName, urlFile);
 
             clearWatchStatus();
 
@@ -496,9 +492,9 @@ do {
             await waitBetweenRequests();
           }
         }
-      if (completed === urls.length && !fileFound) found.delete(urlFileName);
+      if (completed === urls.length && !fileFound) foundDelete(urlFileName);
     } else {
-      found.delete(urlFileName);
+      foundDelete(urlFileName);
       console.error(ansiColor.red + '[ IF URL ERROR ]', urlFileName, ansiColor.reset);
     }
   }
